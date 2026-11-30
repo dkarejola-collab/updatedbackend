@@ -26,6 +26,7 @@ export class BooksService {
 
     return {
       book_id: result.insertId,
+      id: result.insertId,
       title,
       author,
       isbn,
@@ -37,7 +38,7 @@ export class BooksService {
   // GET BOOK BY ID
   async findById(id: number) {
     const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT * FROM books WHERE book_id = ?',
+      'SELECT * FROM books WHERE id = ?',
       [id],
     );
 
@@ -45,16 +46,22 @@ export class BooksService {
       throw new NotFoundException('Book not found');
     }
 
-    return rows[0];
+    return {
+      ...rows[0],
+      book_id: rows[0].id,
+    };
   }
 
   // GET ALL BOOKS
   async getAll() {
     const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT * FROM books',
+      'SELECT * FROM books ORDER BY id DESC',
     );
 
-    return rows;
+    return rows.map((book) => ({
+      ...book,
+      book_id: book.id,
+    }));
   }
 
   // UPDATE BOOK
@@ -105,7 +112,7 @@ export class BooksService {
     const sql = `
       UPDATE books
       SET ${fields.join(', ')}
-      WHERE book_id = ?
+      WHERE id = ?
     `;
 
     const [result] = await this.pool().execute<OkPacket>(sql, values);
@@ -120,7 +127,7 @@ export class BooksService {
   // DELETE BOOK
   async deleteBook(id: number) {
     const [result] = await this.pool().execute<OkPacket>(
-      'DELETE FROM books WHERE book_id = ?',
+      'DELETE FROM books WHERE id = ?',
       [id],
     );
 
